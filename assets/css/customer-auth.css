@@ -58,4 +58,9 @@
   font-size: 11px;
   text-align: center;
 }
-.customer-auth-switch a { color: var(--store-brown); font-weight: 600; }
+.customer-auth-switch a {
+  color: var(--store-brown);
+  font-weight: 600;
+  text-decoration: none;
+}
+.customer-auth-switch a:hover { text-decoration: none; }

@@ -13,6 +13,8 @@ let selectedStyle = "";
 let minPrice = "";
 let maxPrice = "";
 let sortOrder = "";
+let currentPage = 1;
+const PRODUCTS_PER_PAGE = 12;
 let toastTimer;
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
@@ -84,8 +86,57 @@ function filteredProducts() {
   return shown;
 }
 
+function paginationPages(totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+  if (currentPage <= 4) {
+    return [1, 2, 3, 4, 5, "...", totalPages];
+  }
+  if (currentPage >= totalPages - 3) {
+    return [1, "...", totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+  }
+  return [1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages];
+}
+
+function renderPagination(totalItems) {
+  const pagination = document.querySelector("#store-pagination");
+  const totalPages = Math.ceil(totalItems / PRODUCTS_PER_PAGE);
+  if (totalPages <= 1) {
+    pagination.innerHTML = "";
+    pagination.hidden = true;
+    return;
+  }
+
+  const pages = paginationPages(totalPages);
+  pagination.hidden = false;
+  pagination.innerHTML = `
+    <button class="store-page-button" type="button" data-page="${currentPage - 1}"
+      aria-label="Trang trước" ${currentPage === 1 ? "disabled" : ""}>Trước</button>
+    ${pages.map(page => page === "..."
+      ? `<span class="store-page-ellipsis" aria-hidden="true">…</span>`
+      : `<button class="store-page-button${page === currentPage ? " active" : ""}" type="button"
+          data-page="${page}" aria-label="Trang ${page}"${page === currentPage ? ' aria-current="page"' : ""}>${page}</button>`
+    ).join("")}
+    <button class="store-page-button" type="button" data-page="${currentPage + 1}"
+      aria-label="Trang sau" ${currentPage === totalPages ? "disabled" : ""}>Sau</button>`;
+  pagination.querySelectorAll("[data-page]").forEach(button => {
+    button.addEventListener("click", () => {
+      const page = Number(button.dataset.page);
+      if (!Number.isInteger(page) || page < 1 || page > totalPages || page === currentPage) return;
+      currentPage = page;
+      renderProductCards();
+      document.querySelector("#store-catalog").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+}
+
 function renderProductCards() {
   const shown = filteredProducts();
+  const totalPages = Math.ceil(shown.length / PRODUCTS_PER_PAGE);
+  currentPage = Math.min(currentPage, Math.max(1, totalPages));
+  const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
+  const visibleProducts = shown.slice(startIndex, startIndex + PRODUCTS_PER_PAGE);
   const categories = distinctValues("category");
   const woods = distinctValues("wood");
   const styles = distinctValues("style");
@@ -107,9 +158,11 @@ function renderProductCards() {
   document.querySelector("#store-sort").value = sortOrder;
   document.querySelector("#store-result-count").textContent = hasInvalidPriceRange()
     ? "Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa"
-    : `${shown.length} sản phẩm`;
+    : shown.length
+      ? `Hiển thị ${startIndex + 1}–${Math.min(startIndex + PRODUCTS_PER_PAGE, shown.length)} / ${shown.length} sản phẩm`
+      : "0 sản phẩm";
 
-  document.querySelector("#store-products").innerHTML = shown.length ? shown.map(product => `
+  document.querySelector("#store-products").innerHTML = shown.length ? visibleProducts.map(product => `
     <article class="store-card">
       <div class="store-card-image-wrap">
         ${product.image
@@ -130,6 +183,7 @@ function renderProductCards() {
         </div>
       </div>
     </article>`).join("") : `<p class="store-empty">Không tìm thấy sản phẩm phù hợp với lựa chọn của bạn.</p>`;
+  renderPagination(shown.length);
 
   document.querySelectorAll("[data-add]").forEach(button =>
     button.addEventListener("click", () => {
@@ -250,6 +304,7 @@ function renderPage() {
           </div>
         </div>
         <div class="store-products" id="store-products" aria-live="polite"><p class="store-empty">Đang tải sản phẩm...</p></div>
+        <nav class="store-pagination" id="store-pagination" aria-label="Phân trang sản phẩm" hidden></nav>
       </section>
     </main>
     <footer class="store-footer" id="store-footer">Woodcraft · Nội thất gỗ cho không gian sống của bạn</footer>
@@ -259,30 +314,37 @@ function renderPage() {
 
   document.querySelector("#store-search").addEventListener("input", event => {
     searchText = event.target.value.trim();
+    currentPage = 1;
     renderProductCards();
   });
   document.querySelector("#store-category").addEventListener("change", event => {
     selectedCategory = event.target.value;
+    currentPage = 1;
     renderProductCards();
   });
   document.querySelector("#store-wood").addEventListener("change", event => {
     selectedWood = event.target.value;
+    currentPage = 1;
     renderProductCards();
   });
   document.querySelector("#store-style").addEventListener("change", event => {
     selectedStyle = event.target.value;
+    currentPage = 1;
     renderProductCards();
   });
   document.querySelector("#store-min-price").addEventListener("input", event => {
     minPrice = event.target.value;
+    currentPage = 1;
     renderProductCards();
   });
   document.querySelector("#store-max-price").addEventListener("input", event => {
     maxPrice = event.target.value;
+    currentPage = 1;
     renderProductCards();
   });
   document.querySelector("#store-sort").addEventListener("change", event => {
     sortOrder = event.target.value;
+    currentPage = 1;
     renderProductCards();
   });
   document.querySelector("#store-clear-filters").addEventListener("click", () => {
@@ -293,6 +355,7 @@ function renderPage() {
     minPrice = "";
     maxPrice = "";
     sortOrder = "";
+    currentPage = 1;
     document.querySelector("#store-search").value = "";
     document.querySelector("#store-min-price").value = "";
     document.querySelector("#store-max-price").value = "";
