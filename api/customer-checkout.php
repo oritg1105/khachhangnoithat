@@ -310,6 +310,7 @@ try {
         'body' => [
             'ngaydat' => gmdate('Y-m-d'),
             'id_diachigiaohang' => $addressId,
+            'tongtien' => $quote['originalSubtotal'],
             'thanhtien' => $quote['total'],
             'trangthai' => 1,
             'cccd_nhanvien' => null,
