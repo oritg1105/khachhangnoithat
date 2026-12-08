@@ -29,7 +29,7 @@ function loadCustomerAddresses(array $config, int $customerId): array
 function loadCustomerOrders(array $config, int $customerId, array $addresses): array
 {
     $orders = customerDatabaseRequest($config, '/hoadon?' . http_build_query([
-        'select' => 'id_hoadon,ngaydat,id_diachigiaohang,ngaygiao,tongtien,trangthai',
+        'select' => 'id_hoadon,ngaydat,id_diachigiaohang,ngaygiao,tongtien,thanhtien,trangthai',
         'id_khachhang' => 'eq.' . $customerId,
         'order' => 'id_hoadon.desc',
         'limit' => '50',
@@ -97,7 +97,7 @@ function loadCustomerOrders(array $config, int $customerId, array $addresses): a
             'date' => $order['ngaydat'],
             'address' => $addressMap[(int) $order['id_diachigiaohang']] ?? null,
             'deliveredAt' => $order['ngaygiao'],
-            'total' => (float) ($order['tongtien'] ?? 0),
+            'total' => (float) ($order['thanhtien'] ?? $order['tongtien'] ?? 0),
             'status' => $status,
             'items' => $items,
         ];
